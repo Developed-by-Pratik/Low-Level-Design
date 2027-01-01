@@ -1,0 +1,34 @@
+package org.demo.dto;
+
+public class TokenBucket {
+
+    private final int capacity;
+    private final double refillRatePerSecond;
+    private double tokens;
+    private long lastRefillTime;
+
+    public TokenBucket(int capacity, double refillRatePerSecond) {
+        this.capacity = capacity;
+        this.refillRatePerSecond = refillRatePerSecond;
+        this.tokens = capacity;
+        this.lastRefillTime = System.nanoTime();
+    }
+
+    public synchronized boolean tryConsume() {
+        refillTokens();
+        if (tokens >= 1) {
+            tokens--;
+            return true;
+        }
+        return false;
+    }
+
+    private void refillTokens() {
+        long now = System.nanoTime();
+        double elapsedSeconds = (now - lastRefillTime) / 1_000_000_000.0;
+        double tokensToAdd = elapsedSeconds * refillRatePerSecond;
+        tokens = Math.min(capacity, tokens + tokensToAdd);
+        lastRefillTime = now;
+    }
+
+}
